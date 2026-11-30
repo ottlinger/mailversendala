@@ -21,7 +21,7 @@
     <logger.version>2.26.1</logger.version>
     <lombok.version>1.18.48</lombok.version>
     <assertj.version>3.27.7</assertj.version>
-    <mockito.version>5.24.0</mockito.version>
+    <mockito.version>5.25.0</mockito.version>
     <javadoc.version>3.12.0</javadoc.version>
     <surefire.version>3.6.1</surefire.version>
     <guava.version>33.8.0-jre</guava.version>
