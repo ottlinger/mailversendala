@@ -226,10 +226,31 @@ class SendOutGreenMailTest {
         assertThat(greenMail.getReceivedMessages()).isEmpty();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"plaintext", "complex", "templates"})
+    void deliversOverAuthenticatedStartTls(String variant, @TempDir Path directory) throws Exception {
+        GreenMail smtp = new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP)
+                .setStartTlsEnabled(true));
+        try {
+            smtp.setUser(RECIPIENT, USERNAME, PASSWORD);
+            smtp.start();
+            when(config.getPort()).thenReturn(smtp.getSmtp().getPort());
+
+            sendVariant(variant, directory);
+
+            assertThat(smtp.waitForIncomingEmail(5000, 1)).isTrue();
+            assertThat(smtp.getReceivedMessages()).hasSize(1);
+            assertAddressesAndHeaders(smtp.getReceivedMessages()[0]);
+        } finally {
+            smtp.stop();
+        }
+    }
+
     @Test
     void refusesPlaintextFallbackWhenServerDoesNotSupportStartTls() throws Exception {
-        // GreenMail's SMTP listener does not advertise STARTTLS.
-        GreenMail smtpOnly = new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP));
+        // Since GreenMail 2.1.16, SMTP advertises STARTTLS by default; disable it for this negative test.
+        GreenMail smtpOnly = new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP)
+                .setStartTlsEnabled(false));
         try {
             smtpOnly.setUser(RECIPIENT, USERNAME, PASSWORD);
             smtpOnly.start();
