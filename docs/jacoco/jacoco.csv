@@ -7,9 +7,9 @@ mailversendala,de.aikiit.mailversendala.template,FileMailTemplate,0,59,0,0,0,10,
 mailversendala,de.aikiit.mailversendala.template,VelocityMailTemplate,0,153,0,0,0,31,0,4,0,4
 mailversendala,de.aikiit.mailversendala.template,VelocityMailTemplate.RenderedMail,0,15,0,0,0,3,0,3,0,3
 mailversendala,de.aikiit.mailversendala.template,MailResources.Asset,0,29,0,0,0,4,0,2,0,2
-mailversendala,de.aikiit.mailversendala,MailConfig,2,160,1,5,0,37,1,7,0,5
+mailversendala,de.aikiit.mailversendala,MailConfig,3,231,3,17,0,49,3,14,0,7
 mailversendala,de.aikiit.mailversendala,SendOut,70,346,6,22,15,77,5,20,1,10
-mailversendala,de.aikiit.mailversendala,MailConfig.ConfigValues,0,34,0,6,0,7,0,5,0,2
+mailversendala,de.aikiit.mailversendala,MailConfig.ConfigValues,0,43,0,8,0,9,0,7,0,3
 mailversendala,de.aikiit.mailversendala,Mailversendala,23,258,3,21,5,56,4,11,1,2
 mailversendala,de.aikiit.mailversendala,RunLogging,0,16,0,0,0,4,0,2,0,2
 mailversendala,de.aikiit.mailversendala,Mailversendala.PreparedMail,0,9,0,0,0,1,0,1,0,1

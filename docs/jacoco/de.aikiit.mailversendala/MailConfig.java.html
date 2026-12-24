@@ -49,6 +49,7 @@ public class MailConfig {
     private final String from;
     private final String replyTo;
     private final String subject;
+    private final String baseDir;
     private final String csvPath;
     private final String templatePath;
     private final String htmlTemplate;
@@ -62,59 +63,88 @@ public class MailConfig {
      * Tamaya's classpath configuration and the built-in defaults.
      */
     public MailConfig() {
-<span class="fc" id="L65">        this(loadExternalConfiguration());</span>
-<span class="fc" id="L66">    }</span>
+<span class="fc" id="L66">        this(loadExternalConfiguration());</span>
+<span class="fc" id="L67">    }</span>
 
-<span class="fc" id="L68">    private MailConfig(Properties external) {</span>
-<span class="fc" id="L69">        LOG.debug(&quot;Reading Tamaya configuration ...&quot;);</span>
-<span class="fc" id="L70">        final ConfigValues configuration = new ConfigValues(external, Configuration.current());</span>
+<span class="fc" id="L69">    private MailConfig(Properties external) {</span>
+<span class="fc" id="L70">        LOG.debug(&quot;Reading Tamaya configuration ...&quot;);</span>
+<span class="fc" id="L71">        final ConfigValues configuration = new ConfigValues(external, Configuration.current());</span>
 
-<span class="fc" id="L72">        this.host = configuration.getOrDefault(&quot;host&quot;, &quot;smtp.example.com&quot;);</span>
-<span class="fc" id="L73">        this.port = Integer.parseInt(configuration.getOrDefault(&quot;port&quot;, &quot;465&quot;));</span>
-<span class="fc" id="L74">        this.username = configuration.getOrDefault(&quot;username&quot;, &quot;user@example.com&quot;);</span>
-<span class="fc" id="L75">        this.password = configuration.getOrDefault(&quot;password&quot;, &quot;chooseMeWisely&quot;);</span>
-<span class="fc" id="L76">        this.to = configuration.getOrDefault(&quot;to&quot;, &quot;&quot;);</span>
-<span class="fc" id="L77">        this.from = configuration.getOrDefault(&quot;from&quot;, &quot;santa@cruz.com&quot;);</span>
-<span class="fc" id="L78">        this.replyTo = configuration.getOrDefault(&quot;replyto&quot;, &quot;&quot;);</span>
-<span class="fc" id="L79">        this.subject = configuration.getOrDefault(&quot;subject&quot;, &quot;Do adapt your configuration - will not work&quot;);</span>
-<span class="fc" id="L80">        this.csvPath = configuration.getOrDefault(&quot;csvpath&quot;, &quot;mailversendala-example.csv&quot;);</span>
-<span class="fc" id="L81">        this.isDemoMode = Boolean.parseBoolean(configuration.getOrDefault(&quot;demomode&quot;, &quot;true&quot;));</span>
-<span class="fc" id="L82">        this.templatePath = configuration.getOrDefault(&quot;templatepath&quot;, &quot;template&quot;);</span>
-<span class="fc" id="L83">        this.htmlTemplate = configuration.getOrDefault(&quot;htmltemplate&quot;, MailTemplate.BASE_NAME_HTML);</span>
-<span class="fc" id="L84">        this.plaintextTemplate = configuration.getOrDefault(&quot;plaintexttemplate&quot;, MailTemplate.BASE_NAME_PLAINTEXT);</span>
-<span class="fc" id="L85">        this.attachments = configuration.getOrDefault(&quot;attachments&quot;, &quot;&quot;);</span>
-<span class="fc" id="L86">        LOG.debug(&quot;Configuration: DONE.&quot;);</span>
-<span class="fc" id="L87">    }</span>
+<span class="fc" id="L73">        this.host = configuration.getOrDefault(&quot;host&quot;, &quot;smtp.example.com&quot;);</span>
+<span class="fc" id="L74">        this.port = Integer.parseInt(configuration.getOrDefault(&quot;port&quot;, &quot;465&quot;));</span>
+<span class="fc" id="L75">        this.username = configuration.getOrDefault(&quot;username&quot;, &quot;user@example.com&quot;);</span>
+<span class="fc" id="L76">        this.password = configuration.getOrDefault(&quot;password&quot;, &quot;chooseMeWisely&quot;);</span>
+<span class="fc" id="L77">        this.to = configuration.getOrDefault(&quot;to&quot;, &quot;&quot;);</span>
+<span class="fc" id="L78">        this.from = configuration.getOrDefault(&quot;from&quot;, &quot;santa@cruz.com&quot;);</span>
+<span class="fc" id="L79">        this.replyTo = configuration.getOrDefault(&quot;replyto&quot;, &quot;&quot;);</span>
+<span class="fc" id="L80">        this.subject = configuration.getOrDefault(&quot;subject&quot;, &quot;Do adapt your configuration - will not work&quot;);</span>
+<span class="fc" id="L81">        String rawBaseDir = configuration.getOrDefault(&quot;basedir&quot;, &quot;&quot;);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        this.baseDir = rawBaseDir.isBlank() ? &quot;&quot; : Path.of(rawBaseDir.trim()).normalize().toString();</span>
 
-    private static Properties loadExternalConfiguration() {
-<span class="fc" id="L90">        Properties properties = new Properties();</span>
-<span class="fc" id="L91">        String filename = System.getProperty(&quot;config&quot;);</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (filename != null) {</span>
-<span class="fc bfc" id="L93" title="All 2 branches covered.">            if (filename.isBlank()) {</span>
-<span class="fc" id="L94">                throw new IllegalArgumentException(&quot;Configuration file path (-Dconfig) must not be blank&quot;);</span>
-            }
-<span class="fc" id="L96">            Path path = Path.of(filename).toAbsolutePath().normalize();</span>
-<span class="fc" id="L97">            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {</span>
-<span class="fc" id="L98">                properties.load(reader);</span>
-<span class="fc" id="L99">            } catch (IOException | IllegalArgumentException e) {</span>
-                // Do not expose property values (in particular SMTP credentials).
-<span class="fc" id="L101">                throw new IllegalArgumentException(&quot;Cannot read configuration file: &quot; + path);</span>
-<span class="fc" id="L102">            }</span>
-<span class="fc" id="L103">            LOG.info(&quot;Loaded external configuration file: {}&quot;, path);</span>
+<span class="fc" id="L84">        String rawCsvPath = configuration.getOrDefault(&quot;csvpath&quot;, &quot;mailversendala-example.csv&quot;);</span>
+<span class="fc" id="L85">        this.csvPath = resolveOptionalPath(this.baseDir, rawCsvPath);</span>
+
+<span class="fc" id="L87">        this.isDemoMode = Boolean.parseBoolean(configuration.getOrDefault(&quot;demomode&quot;, &quot;true&quot;));</span>
+
+<span class="fc" id="L89">        String rawTemplatePath = configuration.get(&quot;templatepath&quot;);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (this.baseDir.isEmpty()) {</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">            this.templatePath = rawTemplatePath == null ? &quot;template&quot; : rawTemplatePath;</span>
+        } else {
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">            this.templatePath = (rawTemplatePath == null || rawTemplatePath.isBlank())</span>
+<span class="fc" id="L94">                    ? this.baseDir</span>
+<span class="fc" id="L95">                    : resolvePath(this.baseDir, rawTemplatePath);</span>
         }
-<span class="fc" id="L105">        return properties;</span>
+<span class="fc" id="L97">        this.htmlTemplate = configuration.getOrDefault(&quot;htmltemplate&quot;, MailTemplate.BASE_NAME_HTML);</span>
+<span class="fc" id="L98">        this.plaintextTemplate = configuration.getOrDefault(&quot;plaintexttemplate&quot;, MailTemplate.BASE_NAME_PLAINTEXT);</span>
+<span class="fc" id="L99">        this.attachments = configuration.getOrDefault(&quot;attachments&quot;, &quot;&quot;);</span>
+<span class="fc" id="L100">        LOG.debug(&quot;Configuration: DONE.&quot;);</span>
+<span class="fc" id="L101">    }</span>
+
+    private static String resolveOptionalPath(String baseDir, String path) {
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (path.isBlank()) {</span>
+<span class="fc" id="L105">            return &quot;&quot;;</span>
+        }
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        return baseDir.isEmpty() ? path : resolvePath(baseDir, path);</span>
     }
 
-<span class="fc" id="L108">    private record ConfigValues(Properties external, Configuration tamaya) {</span>
+    private static String resolvePath(String baseDir, String path) {
+<span class="fc" id="L111">        return Path.of(baseDir).resolve(path.trim()).normalize().toString();</span>
+    }
+
+    private static Properties loadExternalConfiguration() {
+<span class="fc" id="L115">        Properties properties = new Properties();</span>
+<span class="fc" id="L116">        String filename = System.getProperty(&quot;config&quot;);</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (filename != null) {</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (filename.isBlank()) {</span>
+<span class="fc" id="L119">                throw new IllegalArgumentException(&quot;Configuration file path (-Dconfig) must not be blank&quot;);</span>
+            }
+<span class="fc" id="L121">            Path path = Path.of(filename).toAbsolutePath().normalize();</span>
+<span class="fc" id="L122">            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {</span>
+<span class="fc" id="L123">                properties.load(reader);</span>
+<span class="fc" id="L124">            } catch (IOException | IllegalArgumentException e) {</span>
+                // Do not expose property values (in particular SMTP credentials).
+<span class="fc" id="L126">                throw new IllegalArgumentException(&quot;Cannot read configuration file: &quot; + path);</span>
+<span class="fc" id="L127">            }</span>
+<span class="fc" id="L128">            LOG.info(&quot;Loaded external configuration file: {}&quot;, path);</span>
+        }
+<span class="fc" id="L130">        return properties;</span>
+    }
+
+<span class="fc" id="L133">    private record ConfigValues(Properties external, Configuration tamaya) {</span>
+        private String get(String key) {
+<span class="fc" id="L135">            String value = System.getProperty(key);</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">            if (value == null) {</span>
+<span class="fc" id="L137">                value = System.getenv(key);</span>
+            }
+<span class="fc bfc" id="L139" title="All 2 branches covered.">            if (value == null) {</span>
+<span class="fc" id="L140">                value = external.getProperty(key);</span>
+            }
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            return value == null ? tamaya.get(key) : value;</span>
+        }
+
         private String getOrDefault(String key, String fallback) {
-<span class="fc" id="L110">            String value = System.getProperty(key);</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">            if (value == null) {</span>
-<span class="fc" id="L112">                value = System.getenv(key);</span>
-            }
-<span class="fc bfc" id="L114" title="All 2 branches covered.">            if (value == null) {</span>
-<span class="fc" id="L115">                value = external.getProperty(key);</span>
-            }
-<span class="fc bfc" id="L117" title="All 2 branches covered.">            return value == null ? tamaya.getOrDefault(key, fallback) : value;</span>
+<span class="fc" id="L146">            String value = get(key);</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            return value == null ? fallback : value;</span>
         }
     }
 
@@ -124,7 +154,7 @@ public class MailConfig {
      * @return {@code true} if in demo mode, thus no mails will be sent by default.
      */
     public boolean sendOutMails() {
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        return !isDemoMode;</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">        return !isDemoMode;</span>
     }
 
 }

@@ -203,7 +203,58 @@
 <a class="jxr_linenumber" name="L195" href="#L195">195</a>             process.destroyForcibly();
 <a class="jxr_linenumber" name="L196" href="#L196">196</a>         }
 <a class="jxr_linenumber" name="L197" href="#L197">197</a>     }
-<a class="jxr_linenumber" name="L198" href="#L198">198</a> }
+<a class="jxr_linenumber" name="L198" href="#L198">198</a> 
+<a class="jxr_linenumber" name="L199" href="#L199">199</a>     @Test
+<a class="jxr_linenumber" name="L200" href="#L200">200</a>     <strong class="jxr_keyword">void</strong> resolvesRelativeCsvAndTemplatesAgainstBaseDirInPackagedJar() <strong class="jxr_keyword">throws</strong> Exception {
+<a class="jxr_linenumber" name="L201" href="#L201">201</a>         Path jar = Path.of(System.getProperty(<span class="jxr_string">"executableJar"</span>)).toAbsolutePath();
+<a class="jxr_linenumber" name="L202" href="#L202">202</a>         Path mailingDir = directory.resolve(<span class="jxr_string">"mailing-campaign"</span>);
+<a class="jxr_linenumber" name="L203" href="#L203">203</a>         Files.createDirectories(mailingDir.resolve(<span class="jxr_string">"images"</span>));
+<a class="jxr_linenumber" name="L204" href="#L204">204</a>         Files.createDirectories(mailingDir.resolve(<span class="jxr_string">"attachments"</span>));
+<a class="jxr_linenumber" name="L205" href="#L205">205</a>         Files.writeString(mailingDir.resolve(<span class="jxr_string">"recipients.csv"</span>),
+<a class="jxr_linenumber" name="L206" href="#L206">206</a>                 <span class="jxr_string">"firstname,surname,email,salutation\nAda,Lovelace,recipient@example.test,Dear\n"</span>);
+<a class="jxr_linenumber" name="L207" href="#L207">207</a>         Files.writeString(mailingDir.resolve(<span class="jxr_string">"welcome.html"</span>),
+<a class="jxr_linenumber" name="L208" href="#L208">208</a>                 <span class="jxr_string">"&lt;p&gt;${salutation} ${firstName} ${lastName}&lt;/p&gt;&lt;img src='images/logo.png'&gt;"</span>);
+<a class="jxr_linenumber" name="L209" href="#L209">209</a>         Files.writeString(mailingDir.resolve(<span class="jxr_string">"welcome.txt"</span>),
+<a class="jxr_linenumber" name="L210" href="#L210">210</a>                 <span class="jxr_string">"${salutation} ${firstName} ${lastName}"</span>);
+<a class="jxr_linenumber" name="L211" href="#L211">211</a>         <strong class="jxr_keyword">try</strong> (<strong class="jxr_keyword">var</strong> image = getClass().getResourceAsStream(<span class="jxr_string">"/template/img/monkey-toy-16-118729.png"</span>);
+<a class="jxr_linenumber" name="L212" href="#L212">212</a>              <strong class="jxr_keyword">var</strong> pdf = getClass().getResourceAsStream(<span class="jxr_string">"/template/attachments/information.pdf"</span>)) {
+<a class="jxr_linenumber" name="L213" href="#L213">213</a>             Files.copy(image, mailingDir.resolve(<span class="jxr_string">"images/logo.png"</span>));
+<a class="jxr_linenumber" name="L214" href="#L214">214</a>             Files.copy(pdf, mailingDir.resolve(<span class="jxr_string">"attachments/information.pdf"</span>));
+<a class="jxr_linenumber" name="L215" href="#L215">215</a>         }
+<a class="jxr_linenumber" name="L216" href="#L216">216</a>         Path config = directory.resolve(<span class="jxr_string">"basedir.properties"</span>);
+<a class="jxr_linenumber" name="L217" href="#L217">217</a>         Files.writeString(config, <span class="jxr_string">"demomode=true\n"</span>
+<a class="jxr_linenumber" name="L218" href="#L218">218</a>                 + <span class="jxr_string">"host=localhost\nport=465\nusername=test-user\npassword=test-password\n"</span>
+<a class="jxr_linenumber" name="L219" href="#L219">219</a>                 + <span class="jxr_string">"from=sender@example.test\nsubject=Basedir test\n"</span>
+<a class="jxr_linenumber" name="L220" href="#L220">220</a>                 + <span class="jxr_string">"basedir="</span> + mailingDir.toString().replace(<span class="jxr_string">"&#92;&#92;"</span>, <span class="jxr_string">"&#92;&#92;&#92;&#92;"</span>) + <span class="jxr_string">"\n"</span>
+<a class="jxr_linenumber" name="L221" href="#L221">221</a>                 + <span class="jxr_string">"csvpath=recipients.csv\n"</span>
+<a class="jxr_linenumber" name="L222" href="#L222">222</a>                 + <span class="jxr_string">"htmltemplate=welcome.html\n"</span>
+<a class="jxr_linenumber" name="L223" href="#L223">223</a>                 + <span class="jxr_string">"plaintexttemplate=welcome.txt\n"</span>
+<a class="jxr_linenumber" name="L224" href="#L224">224</a>                 + <span class="jxr_string">"attachments=attachments/information.pdf\n"</span>);
+<a class="jxr_linenumber" name="L225" href="#L225">225</a>         Path outputFile = directory.resolve(<span class="jxr_string">"basedir-app.log"</span>);
+<a class="jxr_linenumber" name="L226" href="#L226">226</a> 
+<a class="jxr_linenumber" name="L227" href="#L227">227</a>         Process process = <strong class="jxr_keyword">new</strong> ProcessBuilder(
+<a class="jxr_linenumber" name="L228" href="#L228">228</a>                 Path.of(System.getProperty(<span class="jxr_string">"java.home"</span>), <span class="jxr_string">"bin"</span>, <span class="jxr_string">"java"</span>).toString(),
+<a class="jxr_linenumber" name="L229" href="#L229">229</a>                 <span class="jxr_string">"-Dfile.encoding=UTF-8"</span>, <span class="jxr_string">"-Dstdout.encoding=UTF-8"</span>, <span class="jxr_string">"-Dstderr.encoding=UTF-8"</span>,
+<a class="jxr_linenumber" name="L230" href="#L230">230</a>                 <span class="jxr_string">"-Dsun.stdout.encoding=UTF-8"</span>, <span class="jxr_string">"-Dsun.stderr.encoding=UTF-8"</span>,
+<a class="jxr_linenumber" name="L231" href="#L231">231</a>                 <span class="jxr_string">"-Dconfig="</span> + config,
+<a class="jxr_linenumber" name="L232" href="#L232">232</a>                 <span class="jxr_string">"-jar"</span>, jar.toString())
+<a class="jxr_linenumber" name="L233" href="#L233">233</a>                 .directory(directory.toFile())
+<a class="jxr_linenumber" name="L234" href="#L234">234</a>                 .redirectErrorStream(<strong class="jxr_keyword">true</strong>)
+<a class="jxr_linenumber" name="L235" href="#L235">235</a>                 .redirectOutput(outputFile.toFile())
+<a class="jxr_linenumber" name="L236" href="#L236">236</a>                 .start();
+<a class="jxr_linenumber" name="L237" href="#L237">237</a>         <strong class="jxr_keyword">try</strong> {
+<a class="jxr_linenumber" name="L238" href="#L238">238</a>             assertThat(process.waitFor(30, TimeUnit.SECONDS)).isTrue();
+<a class="jxr_linenumber" name="L239" href="#L239">239</a>             String output = Files.readString(outputFile, StandardCharsets.UTF_8);
+<a class="jxr_linenumber" name="L240" href="#L240">240</a>             assertThat(process.exitValue()).withFailMessage(<span class="jxr_string">"Application failed:\n%s"</span>, output).isZero();
+<a class="jxr_linenumber" name="L241" href="#L241">241</a>             assertThat(output)
+<a class="jxr_linenumber" name="L242" href="#L242">242</a>                     .contains(<span class="jxr_string">"Mail 1/1 im DEMO-Modus vorbereitet für: recipient@example.test"</span>,
+<a class="jxr_linenumber" name="L243" href="#L243">243</a>                             <span class="jxr_string">"1 successfully sent out"</span>, <span class="jxr_string">"0 errors"</span>)
+<a class="jxr_linenumber" name="L244" href="#L244">244</a>                     .doesNotContain(<span class="jxr_string">"ERROR"</span>, <span class="jxr_string">"Exception"</span>);
+<a class="jxr_linenumber" name="L245" href="#L245">245</a>         } <strong class="jxr_keyword">finally</strong> {
+<a class="jxr_linenumber" name="L246" href="#L246">246</a>             process.destroyForcibly();
+<a class="jxr_linenumber" name="L247" href="#L247">247</a>         }
+<a class="jxr_linenumber" name="L248" href="#L248">248</a>     }
+<a class="jxr_linenumber" name="L249" href="#L249">249</a> }
 </pre>
 <hr/>
 <div id="footer">© 2026</div>
