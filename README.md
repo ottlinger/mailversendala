@@ -155,6 +155,9 @@ subject=Your invitation
 # Test without actually sending any emails first.
 demomode=true
 
+# Optional base directory for csvpath and templatepath.
+# When set, templatepath defaults to basedir if omitted.
+basedir=.
 csvpath=data/recipients.csv
 templatepath=templates
 htmltemplate=mailtemplate.html
@@ -164,9 +167,12 @@ plaintexttemplate=mailtemplate.txt
 # attachments=attachments/information.pdf
 ```
 
-Relative paths are resolved from the **working directory when the application starts**,
-not from the configuration file's directory. In this example, start from `mailing/`.
-Alternatively, use absolute paths.
+If `basedir` is set (for example `basedir=/path/to/mailing`), relative `csvpath` and
+`templatepath` values are resolved against `basedir` (while absolute paths still
+override it), and `templatepath` defaults to `basedir` when omitted. If `basedir` is
+empty or omitted, relative paths are resolved from the **working directory when the
+application starts**, not from the configuration file's directory. In this example,
+start from `mailing/`. Alternatively, use absolute paths.
 
 **`data/recipients.csv`** (UTF-8)
 ```csv
@@ -256,8 +262,9 @@ The following parameters can be set:
 | username | SMTP plaintext username | user@example.com |
 | password | SMTP plaintext password | chooseMeWisely |
 | demomode | boolean, whether to not send mails | true |
-| csvpath | fully qualified path to your CSV data input file | /tmp/mailversendala-example.csv |
-| templatepath | Path to the external UTF-8 Velocity template directory | /tmp/mailversendala |
+| basedir | Optional base directory for `csvpath` and `templatepath`; when set, `templatepath` defaults to `basedir` if omitted | /tmp/mailversendala (default: empty) |
+| csvpath | path to your CSV data input file (relative to `basedir` if set, or absolute) | mailversendala-example.csv |
+| templatepath | Path to the external UTF-8 Velocity template directory (relative to `basedir` if set, or absolute; defaults to `basedir` when `basedir` is set, otherwise `template`) | . |
 | htmltemplate | HTML template filename, relative to templatepath | mailtemplate.html |
 | plaintexttemplate | Plain-text template filename, relative to templatepath | mailtemplate.txt |
 | attachments | Optional comma-separated attachment paths, relative to templatepath | attachments/information.pdf |

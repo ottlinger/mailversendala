@@ -33,8 +33,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 public class MailConfigTest {
 
-    private final MailConfig mailConfig = new MailConfig();
-
     @TempDir
     Path directory;
 
@@ -92,15 +90,73 @@ public class MailConfigTest {
 
     @Test
     public void ensureConfigurationIsValid() {
-        for (String token : Arrays.asList(mailConfig.getSubject(), mailConfig.getFrom(), mailConfig.getPassword(), mailConfig.getHost(), mailConfig.getTo(), mailConfig.getUsername(), mailConfig.getCsvPath(), mailConfig.getTemplatePath())) {
-            assertThat(token).isNotNull();
-        }
+        String previousBaseDir = System.getProperty("basedir");
+        try {
+            System.clearProperty("basedir");
+            MailConfig mailConfig = new MailConfig();
+            for (String token : Arrays.asList(mailConfig.getSubject(), mailConfig.getFrom(), mailConfig.getPassword(), mailConfig.getHost(), mailConfig.getTo(), mailConfig.getUsername(), mailConfig.getCsvPath(), mailConfig.getTemplatePath())) {
+                assertThat(token).isNotNull();
+            }
 
-        assertThat(mailConfig.getPort()).isGreaterThan(0);
-        assertThat(mailConfig.getHtmlTemplate()).isEqualTo("mailtemplate.html");
-        assertThat(mailConfig.getPlaintextTemplate()).isEqualTo("mailtemplate.txt");
-        assertThat(mailConfig.getAttachments()).isEmpty();
-        assertThat(mailConfig.getReplyTo()).isEmpty();
-        assertThat(mailConfig.getTo()).isEmpty();
+            assertThat(mailConfig.getPort()).isGreaterThan(0);
+            assertThat(mailConfig.getBaseDir()).isEmpty();
+            assertThat(mailConfig.getCsvPath()).isEqualTo("mailversendala-example.csv");
+            assertThat(mailConfig.getTemplatePath()).isEqualTo("template");
+            assertThat(mailConfig.getHtmlTemplate()).isEqualTo("mailtemplate.html");
+            assertThat(mailConfig.getPlaintextTemplate()).isEqualTo("mailtemplate.txt");
+            assertThat(mailConfig.getAttachments()).isEmpty();
+            assertThat(mailConfig.getReplyTo()).isEmpty();
+            assertThat(mailConfig.getTo()).isEmpty();
+        } finally {
+            restoreProperty("basedir", previousBaseDir);
+        }
+    }
+
+    @Test
+    void resolvesCsvAndTemplatePathsRelativeToBaseDir() throws Exception {
+        Path base = directory.resolve("mailing-2026");
+        Path file = directory.resolve("mail.properties");
+        Files.writeString(file, "basedir=" + base.toString().replace("\\", "\\\\") + "\n"
+                + "csvpath=test.csv\n");
+        String previousConfig = System.getProperty("config");
+        String previousBaseDir = System.getProperty("basedir");
+        String previousCsvPath = System.getProperty("csvpath");
+        String previousTemplatePath = System.getProperty("templatepath");
+        try {
+            System.setProperty("config", file.toString());
+            System.clearProperty("basedir");
+            System.clearProperty("csvpath");
+            System.clearProperty("templatepath");
+
+            MailConfig config = new MailConfig();
+            assertThat(config.getBaseDir()).isEqualTo(base.normalize().toString());
+            assertThat(config.getCsvPath()).isEqualTo(base.resolve("test.csv").normalize().toString());
+            assertThat(config.getTemplatePath()).isEqualTo(base.normalize().toString());
+
+            System.setProperty("templatepath", "templates");
+            assertThat(new MailConfig().getTemplatePath())
+                    .isEqualTo(base.resolve("templates").normalize().toString());
+
+            Path absoluteCsv = directory.resolve("override.csv").toAbsolutePath();
+            System.setProperty("csvpath", absoluteCsv.toString());
+            assertThat(new MailConfig().getCsvPath()).isEqualTo(absoluteCsv.normalize().toString());
+
+            System.setProperty("csvpath", "   ");
+            assertThat(new MailConfig().getCsvPath()).isEmpty();
+
+            Path overrideBase = directory.resolve("other-base");
+            System.clearProperty("csvpath");
+            System.clearProperty("templatepath");
+            System.setProperty("basedir", overrideBase.toString());
+            MailConfig overridden = new MailConfig();
+            assertThat(overridden.getBaseDir()).isEqualTo(overrideBase.normalize().toString());
+            assertThat(overridden.getCsvPath()).isEqualTo(overrideBase.resolve("test.csv").normalize().toString());
+            assertThat(overridden.getTemplatePath()).isEqualTo(overrideBase.normalize().toString());
+        } finally {
+            restoreProperty("config", previousConfig);
+            restoreProperty("basedir", previousBaseDir);
+            restoreProperty("csvpath", previousCsvPath);
+            restoreProperty("templatepath", previousTemplatePath);
+        }
     }
 }

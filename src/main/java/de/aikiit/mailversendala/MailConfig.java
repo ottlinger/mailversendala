@@ -49,6 +49,7 @@ public class MailConfig {
     private final String from;
     private final String replyTo;
     private final String subject;
+    private final String baseDir;
     private final String csvPath;
     private final String templatePath;
     private final String htmlTemplate;
@@ -77,13 +78,37 @@ public class MailConfig {
         this.from = configuration.getOrDefault("from", "santa@cruz.com");
         this.replyTo = configuration.getOrDefault("replyto", "");
         this.subject = configuration.getOrDefault("subject", "Do adapt your configuration - will not work");
-        this.csvPath = configuration.getOrDefault("csvpath", "mailversendala-example.csv");
+        String rawBaseDir = configuration.getOrDefault("basedir", "");
+        this.baseDir = rawBaseDir.isBlank() ? "" : Path.of(rawBaseDir.trim()).normalize().toString();
+
+        String rawCsvPath = configuration.getOrDefault("csvpath", "mailversendala-example.csv");
+        this.csvPath = resolveOptionalPath(this.baseDir, rawCsvPath);
+
         this.isDemoMode = Boolean.parseBoolean(configuration.getOrDefault("demomode", "true"));
-        this.templatePath = configuration.getOrDefault("templatepath", "template");
+
+        String rawTemplatePath = configuration.get("templatepath");
+        if (this.baseDir.isEmpty()) {
+            this.templatePath = rawTemplatePath == null ? "template" : rawTemplatePath;
+        } else {
+            this.templatePath = (rawTemplatePath == null || rawTemplatePath.isBlank())
+                    ? this.baseDir
+                    : resolvePath(this.baseDir, rawTemplatePath);
+        }
         this.htmlTemplate = configuration.getOrDefault("htmltemplate", MailTemplate.BASE_NAME_HTML);
         this.plaintextTemplate = configuration.getOrDefault("plaintexttemplate", MailTemplate.BASE_NAME_PLAINTEXT);
         this.attachments = configuration.getOrDefault("attachments", "");
         LOG.debug("Configuration: DONE.");
+    }
+
+    private static String resolveOptionalPath(String baseDir, String path) {
+        if (path.isBlank()) {
+            return "";
+        }
+        return baseDir.isEmpty() ? path : resolvePath(baseDir, path);
+    }
+
+    private static String resolvePath(String baseDir, String path) {
+        return Path.of(baseDir).resolve(path.trim()).normalize().toString();
     }
 
     private static Properties loadExternalConfiguration() {
@@ -106,7 +131,7 @@ public class MailConfig {
     }
 
     private record ConfigValues(Properties external, Configuration tamaya) {
-        private String getOrDefault(String key, String fallback) {
+        private String get(String key) {
             String value = System.getProperty(key);
             if (value == null) {
                 value = System.getenv(key);
@@ -114,7 +139,12 @@ public class MailConfig {
             if (value == null) {
                 value = external.getProperty(key);
             }
-            return value == null ? tamaya.getOrDefault(key, fallback) : value;
+            return value == null ? tamaya.get(key) : value;
+        }
+
+        private String getOrDefault(String key, String fallback) {
+            String value = get(key);
+            return value == null ? fallback : value;
         }
     }
 

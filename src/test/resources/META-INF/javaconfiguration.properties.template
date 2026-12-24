@@ -23,10 +23,13 @@ from=santa@cruz.com
 # Optional single reply address. Leave empty to use the sender address for replies.
 replyto=
 subject=Do adapt your configuration - will not work
-csvpath=/tmp/mailversendala-example.csv
+# Optional base directory for csvpath and templatepath (absolute or relative to the working directory).
+# When set, templatepath defaults to basedir if omitted.
+basedir=/tmp/mailversendala
+csvpath=mailversendala-example.csv
 demomode=true
-# External UTF-8 Velocity templates, resolved relative to templatepath.
-templatepath=/tmp/mailversendala
+# External UTF-8 Velocity templates, resolved relative to templatepath (which defaults to basedir).
+templatepath=.
 htmltemplate=mailtemplate.html
 plaintexttemplate=mailtemplate.txt
 # Optional comma-separated attachment paths, relative to templatepath.

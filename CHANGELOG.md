@@ -19,7 +19,20 @@ limitations under the License.
 ## Unreleased
 
 ### Added
+
+- **Base directory configuration (#566):** Add optional `basedir` configuration
+  property (JVM property, environment variable or external config) so `csvpath` and
+  `templatepath` can be configured relative to a single mailing directory instead of
+  repeating the full path.
+
 ### Changed
+
+- **Breaking change (#566):** When `basedir` is configured, relative `csvpath` and
+  `templatepath` values are resolved against `basedir` (absolute paths still
+  override it), and an omitted or blank `templatepath` now defaults to `basedir`
+  instead of `template`. Configurations without `basedir` retain the previous
+  behavior.
+
 ### Fixed
 
 ## v1.0.0 - 2026-11-08

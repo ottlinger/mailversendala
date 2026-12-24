@@ -195,4 +195,55 @@ class ExecutableJarIT {
             process.destroyForcibly();
         }
     }
+
+    @Test
+    void resolvesRelativeCsvAndTemplatesAgainstBaseDirInPackagedJar() throws Exception {
+        Path jar = Path.of(System.getProperty("executableJar")).toAbsolutePath();
+        Path mailingDir = directory.resolve("mailing-campaign");
+        Files.createDirectories(mailingDir.resolve("images"));
+        Files.createDirectories(mailingDir.resolve("attachments"));
+        Files.writeString(mailingDir.resolve("recipients.csv"),
+                "firstname,surname,email,salutation\nAda,Lovelace,recipient@example.test,Dear\n");
+        Files.writeString(mailingDir.resolve("welcome.html"),
+                "<p>${salutation} ${firstName} ${lastName}</p><img src='images/logo.png'>");
+        Files.writeString(mailingDir.resolve("welcome.txt"),
+                "${salutation} ${firstName} ${lastName}");
+        try (var image = getClass().getResourceAsStream("/template/img/monkey-toy-16-118729.png");
+             var pdf = getClass().getResourceAsStream("/template/attachments/information.pdf")) {
+            Files.copy(image, mailingDir.resolve("images/logo.png"));
+            Files.copy(pdf, mailingDir.resolve("attachments/information.pdf"));
+        }
+        Path config = directory.resolve("basedir.properties");
+        Files.writeString(config, "demomode=true\n"
+                + "host=localhost\nport=465\nusername=test-user\npassword=test-password\n"
+                + "from=sender@example.test\nsubject=Basedir test\n"
+                + "basedir=" + mailingDir.toString().replace("\\", "\\\\") + "\n"
+                + "csvpath=recipients.csv\n"
+                + "htmltemplate=welcome.html\n"
+                + "plaintexttemplate=welcome.txt\n"
+                + "attachments=attachments/information.pdf\n");
+        Path outputFile = directory.resolve("basedir-app.log");
+
+        Process process = new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
+                "-Dsun.stdout.encoding=UTF-8", "-Dsun.stderr.encoding=UTF-8",
+                "-Dconfig=" + config,
+                "-jar", jar.toString())
+                .directory(directory.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(outputFile.toFile())
+                .start();
+        try {
+            assertThat(process.waitFor(30, TimeUnit.SECONDS)).isTrue();
+            String output = Files.readString(outputFile, StandardCharsets.UTF_8);
+            assertThat(process.exitValue()).withFailMessage("Application failed:\n%s", output).isZero();
+            assertThat(output)
+                    .contains("Mail 1/1 im DEMO-Modus vorbereitet für: recipient@example.test",
+                            "1 successfully sent out", "0 errors")
+                    .doesNotContain("ERROR", "Exception");
+        } finally {
+            process.destroyForcibly();
+        }
+    }
 }
